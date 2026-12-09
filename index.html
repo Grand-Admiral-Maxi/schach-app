@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Schach-Fortschritt</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef2f1">
+  <meta name="color-scheme" content="light dark">
+
+  <!-- iOS: wie eine App verhalten -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Schach">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Gespeichertes Farbschema sofort anwenden (verhindert Aufblitzen) -->
+  <script>
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar" id="topbar"></header>
+    <main class="view" id="view" tabindex="-1"></main>
+
+    <nav class="tabbar" aria-label="Hauptnavigation">
+      <a class="tab" data-route="start" href="#/start"></a>
+      <a class="tab" data-route="ratings" href="#/ratings"></a>
+      <a class="tab" data-route="games" href="#/games"></a>
+      <a class="tab" data-route="training" href="#/training"></a>
+      <a class="tab" data-route="stats" href="#/stats"></a>
+    </nav>
+  </div>
+
+  <div class="toast-host" id="toastHost" aria-live="polite"></div>
+  <div class="modal-host" id="modalHost"></div>
+  <input type="file" id="importInput" accept=".json,application/json" hidden>
+
+  <noscript>Diese App braucht JavaScript. Bitte in den Safari-Einstellungen aktivieren.</noscript>
+  <script src="app.js"></script>
+</body>
+</html>
