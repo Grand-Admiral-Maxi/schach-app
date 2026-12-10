@@ -893,7 +893,8 @@ async function importLichessHistory(acc, stepKey, rKey) {
       toAdd.push({ id: newId(), type, date, value: p.v, source: 'lichess_history', accountId: acc.id, createdAt: now, updatedAt: now });
       have.add(type + '|' + date); n++;
     }
-    lines.push(`  ${SPEEDS.find((x) => x.key === sp).label}: ${n} neue Punkte`);
+    const days = entry.points.length;
+    lines.push(`${SPEEDS.find((x) => x.key === sp).label}: ${days} Tage von Lichess, ${pts.length} ausgewählt, ${n} neu`);
   }
   if (toAdd.length) {
     const db = await openDb(), tx = db.transaction('ratings', 'readwrite');
@@ -911,10 +912,15 @@ async function historyFlow(acc) {
     document.getElementById('toastHost').innerHTML = '';
     await refreshView();
     const ids = out.ids;
-    showToast(out.added ? `${out.added} Punkte importiert.` : 'Keine neuen Punkte gefunden.', out.added ? { duration: 12000, actionLabel: 'Rückgängig', onAction: async () => {
+    if (!out.added) {
+      // Genau anzeigen, woran es liegt
+      await confirmDialog({ title: 'Keine neuen Punkte', text: `Konto: ${acc.username}\n` + (out.lines.join('\n') || 'Lichess hat keine passende Spielart geliefert.'), confirmLabel: 'OK', hideCancel: true });
+      return;
+    }
+    showToast(`${out.added} Punkte importiert.`, { duration: 12000, actionLabel: 'Rückgängig', onAction: async () => {
       const db = await openDb(), tx = db.transaction('ratings', 'readwrite');
       ids.forEach((id) => tx.objectStore('ratings').delete(id)); await txDone(tx); await refreshView(); showToast('Import rückgängig gemacht.');
-    } } : {});
+    } });
   } catch (err) {
     document.getElementById('toastHost').innerHTML = '';
     await confirmDialog({ title: 'Import nicht möglich', text: err.message, confirmLabel: 'OK', hideCancel: true });
