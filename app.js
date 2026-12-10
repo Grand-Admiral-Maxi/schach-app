@@ -346,7 +346,7 @@ async function settingsPage() {
       <p class="muted">Einzelne Wertungen löschst du direkt auf der Seite „Wertungen“. Hier kannst du alles auf einmal löschen.</p>
       <button class="btn danger" id="btnDeleteAll">Alle Daten löschen</button>
     </div>
-    <p class="muted" style="text-align:center">Datenversion ${DATA_SCHEMA_VERSION} · Alles bleibt auf diesem Gerät</p>`;
+    <p class="muted" style="text-align:center">App-Version 7 · Datenversion ${DATA_SCHEMA_VERSION} · Alles bleibt auf diesem Gerät</p>`;
 }
 
 async function bindSettings() {
