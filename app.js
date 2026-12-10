@@ -324,7 +324,7 @@ async function settingsPage() {
 
     <h3 class="section-title">Online-Konten</h3>
     <div class="card">
-      <p class="muted">Du kannst bei Lichess und Chess.com mehrere Konten anlegen. Jedes Konto bekommt eine eigene Farbe in den Graphen.</p>
+      <p class="muted">Du kannst bei Lichess und Chess.com mehrere Konten anlegen. Die Kontofarbe markiert das Konto. In den Graphen hat jede Spielart ihre feste Farbe.</p>
       ${accountsHtml}
       <button class="btn" id="btnAddAccount">Konto hinzufügen</button>
     </div>
@@ -346,7 +346,7 @@ async function settingsPage() {
       <p class="muted">Einzelne Wertungen löschst du direkt auf der Seite „Wertungen“. Hier kannst du alles auf einmal löschen.</p>
       <button class="btn danger" id="btnDeleteAll">Alle Daten löschen</button>
     </div>
-    <p class="muted" style="text-align:center">App-Version 7 · Datenversion ${DATA_SCHEMA_VERSION} · Alles bleibt auf diesem Gerät</p>`;
+    <p class="muted" style="text-align:center">App-Version 8 · Datenversion ${DATA_SCHEMA_VERSION} · Alles bleibt auf diesem Gerät</p>`;
 }
 
 async function bindSettings() {
@@ -403,12 +403,12 @@ const ACCOUNT_COLORS = [
   { name: 'Rot',     light: '#b4443a', dark: '#e5766b' },
   { name: 'Blau',    light: '#2f5fa8', dark: '#7fa8e6' }
 ];
-/* Spielarten je Anbieter. dash = Strichmuster, damit man sie auch ohne Farbsehen unterscheidet */
+/* Spielarten je Anbieter. Jede Spielart hat eine feste Farbe (Nummer aus ACCOUNT_COLORS) */
 const SPEEDS = [
-  { key: 'bullet',    label: 'Bullet',        dash: '',        shade: 1.0 },
-  { key: 'blitz',     label: 'Blitz',         dash: '7 4',     shade: 0.8 },
-  { key: 'rapid',     label: 'Schnellschach', dash: '2 4',     shade: 0.62 },
-  { key: 'classical', label: 'Klassisch',     dash: '10 3 2 3', shade: 0.46 }
+  { key: 'bullet',    label: 'Bullet',        color: 1 },   // Orange
+  { key: 'blitz',     label: 'Blitz',         color: 5 },   // Blau
+  { key: 'rapid',     label: 'Schnellschach', color: 3 },   // Grün
+  { key: 'classical', label: 'Klassisch',     color: 2 }    // Violett
 ];
 const PROVIDERS = {
   lichess:  { name: 'Lichess',   speeds: ['bullet', 'blitz', 'rapid', 'classical'] },
@@ -447,14 +447,13 @@ async function buildGroups() {
   const groups = [];
   for (const t of RATING_TYPES.filter((x) => x.key === 'dwz' || x.key === 'elo')) {
     const list = sortRatings(valid.filter((r) => r.type === t.key));
-    if (list.length) groups.push({ id: t.key, title: t.label, subtitle: '', series: [{ key: t.key, label: t.label, dash: '', color: 0, shade: 1, list }] });
+    if (list.length) groups.push({ id: t.key, title: t.label, subtitle: '', series: [{ key: t.key, label: t.label, color: 0, list }] });
   }
   for (const acc of accountsCache) {
-    const col = acc.color || 0;
     const series = PROVIDERS[acc.provider].speeds.map((sp) => {
       const info = SPEEDS.find((x) => x.key === sp);
       const list = sortRatings(valid.filter((r) => r.accountId === acc.id && r.type === acc.provider + '_' + sp));
-      return { key: acc.provider + '_' + sp, label: info.label, dash: info.dash, color: col, shade: info.shade, list };
+      return { key: acc.provider + '_' + sp, label: info.label, color: info.color, list };
     }).filter((x) => x.list.length);
     if (series.length) groups.push({ id: 'acc-' + acc.id, title: accountName(acc), subtitle: acc.username, account: acc, series });
   }
@@ -526,7 +525,7 @@ function chartSvg(series, rKey, label) {
     const cls = `c${s.color || 0}`;
     const line = pts.map((p, k) => (k ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
     if (single) body += `<path class="ar ${cls}" d="${line} L${pts[pts.length - 1].x.toFixed(1)} ${base} L${pts[0].x.toFixed(1)} ${base} Z"/>`;
-    body += `<path class="ln ${cls}" style="opacity:${single ? 1 : (0.55 + 0.45 * s.shade).toFixed(2)}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} d="${line}"/>`;
+    body += `<path class="ln ${cls}" d="${line}"/>`;
     if (pts.length <= 40) body += pts.map((p) => `<circle class="pt ${cls}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${single ? 3.5 : 2.6}"/>`).join('');
   });
   // Flache Punktliste für Antippen: jeder Punkt kennt seine Linie
@@ -534,7 +533,7 @@ function chartSvg(series, rKey, label) {
   const lastP = flat.reduce((m, p) => (p.t >= m.t ? p : m), flat[0]);
 
   const legend = single ? '' : `<div class="legend">` + lines.map(({ s }) =>
-    `<span class="lg"><svg width="30" height="10" viewBox="0 0 30 10" aria-hidden="true"><line class="ln c${s.color || 0}" x1="1" x2="29" y1="5" y2="5" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''}/></svg>${s.label}</span>`).join('') + `</div>`;
+    `<span class="lg"><svg width="30" height="10" viewBox="0 0 30 10" aria-hidden="true"><line class="ln c${s.color || 0}" x1="1" x2="29" y1="5" y2="5"/></svg>${s.label}</span>`).join('') + `</div>`;
 
   const html = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf ${label}">${grid}${xl}${body}
     <circle class="mk c${lastP.color}" cx="${lastP.x.toFixed(1)}" cy="${lastP.y.toFixed(1)}" r="5.5"/></svg>
@@ -563,7 +562,7 @@ async function ratingsPage() {
     const tiles = g.series.map((sr) => {
       const st = ratingStats(sr.list, rKey);
       const multi = g.series.length > 1;
-      return `<div class="tile-row">${multi ? `<div class="tr-name"><svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><line class="ln c${sr.color || 0}" x1="1" x2="25" y1="5" y2="5" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ''}/></svg>${sr.label}</div>` : ''}
+      return `<div class="tile-row">${multi ? `<div class="tr-name"><svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><line class="ln c${sr.color || 0}" x1="1" x2="25" y1="5" y2="5"/></svg>${sr.label}</div>` : ''}
         <div class="tiles">
           <div class="tile"><span class="tl">Aktuell</span><strong class="big">${st.last.value}</strong><span class="ts">${fmtDate(st.last.date)}</span></div>
           <div class="tile"><span class="tl">Veränderung</span><strong class="big ${st.change === null ? 'flat' : deltaClass(st.change)}">${st.change === null ? '–' : fmtDelta(st.change)}</strong><span class="ts">${st.change === null ? 'zu wenig Einträge' : rKey === 'all' ? 'gesamt' : 'seit ' + fmtDate(st.first.date)}</span></div>
@@ -579,7 +578,7 @@ async function ratingsPage() {
       return `<details data-type="${k}"${openLists.has(k) ? ' open' : ''}><summary>${g.series.length > 1 ? sr.label + ': ' : ''}Einträge (${sr.list.length})</summary><div class="rrows">${rows}</div></details>`;
     }).join('');
     return `<section class="card rcard" id="rcard-${g.id}" data-type="${g.id}">
-      <div class="rcard-head"><div><h2>${g.title}</h2>${g.subtitle ? `<span class="ts">${g.subtitle}</span>` : ''}</div>
+      <div class="rcard-head"><div><h2>${g.account ? `<span class="dotc inline c${g.account.color || 0}"></span>` : ''}${g.title}</h2>${g.subtitle ? `<span class="ts">${g.subtitle}</span>` : ''}</div>
         <button class="icon-btn sm" data-add="${g.series[0].key}" data-acc="${g.account ? g.account.id : ''}" aria-label="Eintrag für ${g.title} hinzufügen">${svg('plus')}</button></div>
       ${tiles}
       <div class="chart-wrap">${ch.html}</div>
@@ -719,7 +718,7 @@ function accountSheet(acc) {
       <label class="field"><span>Anbieter</span><select name="provider" ${acc ? 'disabled' : ''}><option value="lichess">Lichess</option><option value="chesscom">Chess.com</option></select></label>
       <label class="field"><span>Benutzername</span><input name="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. MagnusCarlsen"></label>
       <label class="field"><span>Bezeichnung (optional)</span><input name="label" placeholder="z. B. Hauptkonto"></label>
-      <span class="lbl">Farbe im Graphen</span>
+      <span class="lbl">Farbe des Kontos</span>
       <div class="swatches" role="group">${ACCOUNT_COLORS.map((c, i) => `<button type="button" class="sw c${i}" data-color="${i}" aria-label="${c.name}" aria-pressed="${i === used}"></button>`).join('')}</div>
       <p class="field-error" role="alert" hidden></p>
       <div class="actions"><button class="btn" type="submit">Speichern</button>
