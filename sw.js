@@ -1,7 +1,7 @@
 /* Service Worker: macht die App offline nutzbar.
    WICHTIG: Wenn du später Dateien änderst, erhöhe die Zahl bei CACHE_NAME (z. B. v2),
    damit dein iPhone die neue Version lädt. */
-const CACHE_NAME = 'schach-app-v3';
+const CACHE_NAME = 'schach-app-v4';
 const FILES = [
   './', './index.html', './style.css', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
