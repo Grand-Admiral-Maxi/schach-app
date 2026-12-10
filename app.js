@@ -876,12 +876,13 @@ async function importLichessHistory(acc, stepKey, rKey) {
   const step = STEPS.find((x) => x.key === stepKey) || STEPS[1];
   const data = await fetchJson(`https://lichess.org/api/user/${encodeURIComponent(acc.username)}/rating-history`);
   const since = rangeStart(rKey);
-  const wanted = { Bullet: 'bullet', Blitz: 'blitz', Rapid: 'rapid', Classical: 'classical' };
+  const wanted = PROVIDERS.lichess.speeds; // Lichess liefert die Namen klein geschrieben
   const existing = (await DB.getAll('ratings')).filter((e) => e.accountId === acc.id);
   const have = new Set(existing.map((e) => e.type + '|' + e.date));
   const now = new Date().toISOString(), toAdd = [], lines = [];
   for (const entry of data) {
-    const sp = wanted[entry.name]; if (!sp || !Array.isArray(entry.points)) continue;
+    const sp = String(entry.name).toLowerCase();
+    if (!wanted.includes(sp) || !Array.isArray(entry.points) || !entry.points.length) continue;
     let pts = entry.points.map(([y, m, d, v]) => ({ y, m, d, v }))
       .filter((p) => Number.isFinite(p.v) && (since === null || new Date(p.y, p.m, p.d).getTime() >= since));
     pts.sort((a, b) => ymd(a.y, a.m, a.d).localeCompare(ymd(b.y, b.m, b.d)));
